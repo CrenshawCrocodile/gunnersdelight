@@ -236,7 +236,7 @@
       <div class="potgrid" id="potGrid"></div>
     </div>
     <div class="card">
-      <h2>Monthly Winners</h2>
+      <h2 id="monthlyTitle">Monthly Winners</h2>
       <p class="sub">August + September combined into one payout period, then $20/month through May.</p>
       <div class="tblwrap"><table class="winners card-table">
         <thead><tr><th>Period</th><th>Status</th><th>Leader</th><th class="num">Pts</th><th class="num">Payout</th></tr></thead>
@@ -402,6 +402,15 @@ function renderWeek(gw){
 
   document.getElementById('metricsFootnote').textContent =
     'These metrics are for our league only, and cover Gameweek '+gw+'.';
+
+  document.getElementById('monthlyTitle').innerHTML = 'Monthly Winners' + pastFlag;
+  const monthly = wk.monthlyWinners || CURRENT_DATA.monthlyWinners || [];
+  document.getElementById('monthlyBody').innerHTML = monthly.map(m => {
+    const statusClass = (m.status === 'live' || m.status === 'final') ? m.status : 'tbd';
+    const statusLabel = m.status === 'live' ? 'In progress' : (m.status === 'final' ? 'Final' : 'TBD');
+    return '<tr><td>'+m.period+'</td><td data-label="Status"><span class="status '+statusClass+'">'+statusLabel+'</span></td>'+
+      '<td data-label="Leader">'+(m.leader||'—')+'</td><td class="num" data-label="Pts">'+(m.pts ?? '—')+'</td><td class="num" data-label="Payout">$'+m.payout+'</td></tr>';
+  }).join('');
 }
 
 function renderGwPicker(data){
@@ -413,7 +422,7 @@ function renderGwPicker(data){
     '<select id="gwSelect">'+
       weeks.map(w => '<option value="'+w+'"'+(w===SELECTED_GW?' selected':'')+'>Gameweek '+w+(w===data.throughGW?' (current)':'')+'</option>').join('')+
     '</select>'+
-    '<span class="hint">Standings, Recap and League Metrics follow this selection.</span>';
+    '<span class="hint">Standings, Recap, League Metrics and Monthly Winners follow this selection.</span>';
   document.getElementById('gwSelect').addEventListener('change', e => renderWeek(Number(e.target.value)));
 }
 
@@ -431,13 +440,6 @@ function render(data){
     '<div class="potbox"><div class="n">'+p.totalPot+'</div><div class="l">Total Pot</div><div class="s">'+p.buyInCaption+'</div></div>'+
     '<div class="potbox"><div class="n">'+p.eoyPool+'</div><div class="l">EOY Prize Pool</div></div>'+
     '<div class="potbox"><div class="n">'+p.monthlyPool+'</div><div class="l">Monthly Winners Pool</div></div>';
-
-  document.getElementById('monthlyBody').innerHTML = data.monthlyWinners.map(m => {
-    const statusClass = (m.status === 'live' || m.status === 'final') ? m.status : 'tbd';
-    const statusLabel = m.status === 'live' ? 'In progress' : (m.status === 'final' ? 'Final' : 'TBD');
-    return '<tr><td>'+m.period+'</td><td data-label="Status"><span class="status '+statusClass+'">'+statusLabel+'</span></td>'+
-      '<td data-label="Leader">'+(m.leader||'—')+'</td><td class="num" data-label="Pts">'+(m.pts ?? '—')+'</td><td class="num" data-label="Payout">$'+m.payout+'</td></tr>';
-  }).join('');
 
   document.getElementById('projectedBody').innerHTML = data.projected.map(pr => {
     return '<tr><td>'+pr.place+'</td><td data-label="Manager">'+pr.name+'</td><td data-label="Team">'+pr.team+'</td><td class="num" data-label="Pts">'+(pr.pts ?? '—')+'</td><td class="num" data-label="Payout">'+pr.payout+'</td></tr>';

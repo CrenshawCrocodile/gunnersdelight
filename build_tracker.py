@@ -277,22 +277,31 @@ def build(raw, previous=None, recap_dir="recaps"):
         if p not in seen:
             seen.add(p)
             order.append(p)
-    active = period_for(months[cur])
-    monthly = []
-    for p in order:
-        pgws = [g for g in gws if period_for(months[g]) == p]
-        payout = 40 if p == "Aug / Sep" else 20
-        if not pgws:
-            monthly.append({"period": p, "status": "tbd", "leader": None, "pts": None, "payout": payout})
-            continue
-        tally = {}
-        for r in results:
-            tally[r["player_name"]] = sum(picks[(r["entry"], g)]["entry_history"]["points"] for g in pgws)
-        best = max(tally.values())
-        leaders = sorted(n for n, v in tally.items() if v == best)
-        monthly.append({"period": p,
-                        "status": "live" if p == active else "final",
+
+    # Parameterised by cutoff so the Monthly Winners table can be snapshotted
+    # as of any finalised gameweek, not just the current one.
+    def monthly_through(cutoff):
+        active = period_for(months[cutoff])
+        out = []
+        for p in order:
+            pgws = [g for g in gws if g <= cutoff and period_for(months[g]) == p]
+            payout = 40 if p == "Aug / Sep" else 20
+            if not pgws:
+                out.append({"period": p, "status": "tbd", "leader": None, "pts": None, "payout": payout})
+                continue
+            tally = {}
+            for r in results:
+                tally[r["player_name"]] = sum(picks[(r["entry"], g)]["entry_history"]["points"] for g in pgws)
+            best = max(tally.values())
+            leaders = sorted(n for n, v in tally.items() if v == best)
+            out.append({"period": p, "status": "live" if p == active else "final",
                         "leader": " and ".join(leaders), "pts": best, "payout": payout})
+        return out
+
+    active = period_for(months[cur])
+    monthly = monthly_through(cur)
+    for gw in gws:
+        gameweeks[str(gw)]["monthlyWinners"] = monthly_through(gw)
 
     top = raw["standings_by_gw"][cur][:3]
     projected = [{"place": ordinal(i + 1), "name": r["name"], "team": r["team"],
@@ -309,8 +318,9 @@ def build(raw, previous=None, recap_dir="recaps"):
     notes = [
         '"Current Month" sums each manager\'s gameweek scores whose deadline falls inside the '
         'active payout period (%s). August and September pay out together; every later month stands alone.' % active,
-        "The gameweek picker in the header rewinds the Standings, the Recap and the League Metrics "
-        "to any completed week. Chips Played and the Payouts tab always show the latest state.",
+        "The gameweek picker in the header rewinds the Standings, the Recap, the League Metrics and "
+        "the Monthly Winners table to any completed week. Chips Played, the Pot Overview and the "
+        "Projected League Winners always show the latest state.",
         "The movement arrow next to each manager's name compares this week's rank to last week's. "
         "Gameweek 1 has no arrows because it was the first standings snapshot.",
         '"Transfers" is each manager\'s total transfers made this season to date. %d have been made league wide so far.'
