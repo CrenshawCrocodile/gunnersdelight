@@ -271,12 +271,13 @@ def build(raw, previous=None, recap_dir="recaps"):
                                   gwSummary=recap_for(gw), **m)
 
     # ---- payouts ----
-    order, seen = [], set()
+    order, seen, period_gw_totals = [], set(), {}
     for e in raw["events"]:
         p = period_for(e["deadline_time"][:7])
         if p not in seen:
             seen.add(p)
             order.append(p)
+        period_gw_totals[p] = period_gw_totals.get(p, 0) + 1
     active = period_for(months[cur])
     monthly = []
     for p in order:
@@ -290,8 +291,13 @@ def build(raw, previous=None, recap_dir="recaps"):
             tally[r["player_name"]] = sum(picks[(r["entry"], g)]["entry_history"]["points"] for g in pgws)
         best = max(tally.values())
         leaders = sorted(n for n, v in tally.items() if v == best)
+        # A period is final once every gameweek scheduled inside it has been
+        # played, not merely once some later period's gameweek has finalised:
+        # a month's last gameweek can land before a calendar gap (e.g. the
+        # festive fixture pile-up ending days ahead of the next deadline).
+        done = len(pgws) == period_gw_totals[p]
         monthly.append({"period": p,
-                        "status": "live" if p == active else "final",
+                        "status": "final" if done else "live",
                         "leader": " and ".join(leaders), "pts": best, "payout": payout})
 
     top = raw["standings_by_gw"][cur][:3]
